@@ -1,0 +1,131 @@
+# Project Requirements
+
+## Core Requirements
+
+- Python 3.7 or higher
+- openpyxl (for Excel export functionality)
+
+## External Dependencies
+
+openpyxl>=3.0.0
+
+## Included Modules
+
+All other required modules are part of Python's standard library:
+
+- `sqlite3` - Database operations
+- `tkinter` - GUI interface
+- `datetime` - Date/time handling
+- `os` - File system operations
+- `sys` - System operations
+- `typing` - Type hints
+
+## Installation
+
+No pip install required! Just ensure you have Python installed:
+
+```powershell
+python --version
+```
+
+Should show Python 3.7 or higher.
+
+## Running the Project
+
+### Option 1: Quick Start (Recommended)
+
+```powershell
+cd c:\Users\Asjal\Desktop\DB_Project
+python run.py
+```
+
+This will:
+1. Initialize the database
+2. Load sample data
+3. Launch the GUI application
+
+### Option 2: Manual Start
+
+```powershell
+cd c:\Users\Asjal\Desktop\DB_Project
+python frontend/banking_gui.py
+```
+
+### Option 3: Run Tests
+
+```powershell
+cd c:\Users\Asjal\Desktop\DB_Project
+python tests/test_suite.py
+```
+
+## File Structure
+
+```
+DB_Project/
+├── run.py                      # Quick start script
+├── README.md                   # Project documentation
+├── requirements.txt            # This file
+├── database/
+│   ├── schema.sql              # Database schema
+│   ├── sample_data.sql         # Sample data
+│   ├── db_manager.py           # Database manager
+│   └── banking_system.db       # SQLite database (auto-created)
+├── frontend/
+│   └── banking_gui.py          # Tkinter GUI application
+├── tests/
+│   └── test_suite.py           # Test suite
+└── documentation/
+    └── FINAL_REPORT.md         # Complete project report
+```
+
+## System Requirements
+
+- **OS**: Windows 10/11 (also works on Linux/Mac with minor path adjustments)
+- **RAM**: 256 MB minimum
+- **Disk Space**: 50 MB
+- **Python**: 3.7+
+- **Display**: 1024x768 minimum resolution
+
+## Troubleshooting
+
+### If Tkinter is missing:
+
+On Windows (usually included):
+```powershell
+# Tkinter should be included with Python installer
+# If missing, reinstall Python with "tcl/tk" option checked
+```
+
+On Linux:
+```bash
+sudo apt-get install python3-tk
+```
+
+### If database is corrupted:
+
+```powershell
+Remove-Item database/banking_system.db
+python run.py
+```
+
+### If import errors occur:
+
+Make sure you're running from the project root:
+```powershell
+cd c:\Users\Asjal\Desktop\DB_Project
+python run.py
+```
+
+## Features
+
+✅ Customer Management
+✅ Account Management  
+✅ Transaction Processing (Deposit, Withdrawal, Transfer)
+✅ TCL Implementation (COMMIT, ROLLBACK, SAVEPOINT)
+✅ Audit Logging
+✅ Reports & Analytics
+✅ GUI Interface
+
+## License
+
+Educational project for Database Management Systems course.

@@ -1,0 +1,256 @@
+# Entity-Relationship Diagram (ERD)
+## Core Banking System Database Schema
+
+```
+┌─────────────────────────────────────────────────────────────────────────────┐
+│                          CORE BANKING SYSTEM ERD                             │
+└─────────────────────────────────────────────────────────────────────────────┘
+
+
+┌───────────────────────────────┐
+│         CUSTOMER              │
+├───────────────────────────────┤
+│ PK  CustomerID (INT)          │
+│     Name (VARCHAR)            │
+│ UK  CNIC (VARCHAR)            │
+│     Contact (VARCHAR)         │
+│     Address (VARCHAR)         │
+│     Email (VARCHAR)           │
+│     DateJoined (DATETIME)     │
+│     Status (VARCHAR)          │
+│         [Active/Inactive/     │
+│          Suspended]           │
+└───────────────┬───────────────┘
+                │
+                │ 1
+                │
+                │ has
+                │
+                │ *
+┌───────────────┴───────────────┐
+│          ACCOUNT              │
+├───────────────────────────────┤
+│ PK  AccountNo (INT)           │
+│ FK  CustomerID (INT)          │
+│     AccountType (VARCHAR)     │
+│         [Savings/Current/     │
+│          Fixed]               │
+│     Balance (DECIMAL)         │
+│         CHECK: >= 0           │
+│     Status (VARCHAR)          │
+│         [Active/Inactive/     │
+│          Frozen]              │
+│     DateOpened (DATETIME)     │
+│     LastTransaction (DATETIME)│
+└───────────────┬───────────────┘
+                │
+                │ 1
+                │
+                │ involved in
+                │
+                │ *
+┌───────────────┴───────────────┐
+│       TRANSACTION             │
+├───────────────────────────────┤
+│ PK  TransID (INT)             │
+│ FK  FromAccount (INT)         │  ───┐
+│ FK  ToAccount (INT)           │  ───┤  References
+│     Amount (DECIMAL)          │     │  Account table
+│         CHECK: > 0            │  ───┘
+│     TransactionType (VARCHAR) │
+│         [Deposit/Withdrawal/  │
+│          Transfer]            │
+│     DateTime (DATETIME)       │
+│     Description (VARCHAR)     │
+│     Status (VARCHAR)          │
+│         [Completed/Failed/    │
+│          Pending]             │
+└───────────────────────────────┘
+
+
+┌───────────────────────────────┐
+│         AUDITLOG              │
+├───────────────────────────────┤
+│ PK  LogID (INT)               │
+│     Operation (VARCHAR)       │
+│         [INSERT/UPDATE/       │
+│          DELETE/COMMIT/       │
+│          ROLLBACK]            │
+│     TableAffected (VARCHAR)   │
+│     RecordID (INT)            │
+│     UserAction (VARCHAR)      │
+│     OldValue (TEXT)           │
+│     NewValue (TEXT)           │
+│     DateTime (DATETIME)       │
+│     Status (VARCHAR)          │
+│         [Success/Failed/      │
+│          Rollback]            │
+└───────────────────────────────┘
+        ↑
+        │
+        │ logs operations on
+        │ (no FK - independent)
+        │
+    All Tables
+
+
+═══════════════════════════════════════════════════════════════════════════════
+RELATIONSHIPS:
+═══════════════════════════════════════════════════════════════════════════════
+
+1. CUSTOMER ──(1:N)── ACCOUNT
+   - One customer can have multiple accounts
+   - Each account belongs to exactly one customer
+   - ON DELETE CASCADE: Deleting customer deletes all their accounts
+
+2. ACCOUNT ──(1:N)── TRANSACTION
+   - One account can be involved in many transactions
+   - Each transaction references 1 or 2 accounts:
+     * Deposit: Only ToAccount (FromAccount is NULL)
+     * Withdrawal: Only FromAccount (ToAccount is NULL)
+     * Transfer: Both FromAccount and ToAccount
+
+3. AUDITLOG ──(independent)── All Tables
+   - Logs operations on all tables
+   - No foreign key constraints (for data integrity)
+   - Maintains historical record even if referenced records deleted
+
+
+═══════════════════════════════════════════════════════════════════════════════
+INDEXES:
+═══════════════════════════════════════════════════════════════════════════════
+
+Customer:
+  - PRIMARY KEY: CustomerID
+  - UNIQUE INDEX: CNIC
+  - INDEX: CNIC (for fast lookup)
+
+Account:
+  - PRIMARY KEY: AccountNo
+  - INDEX: CustomerID (for customer account lookup)
+
+Transaction:
+  - PRIMARY KEY: TransID
+  - INDEX: FromAccount (for transaction history)
+  - INDEX: ToAccount (for transaction history)
+  - INDEX: DateTime (for date range queries)
+
+AuditLog:
+  - PRIMARY KEY: LogID
+  - INDEX: TableAffected (for table-specific audits)
+  - INDEX: DateTime (for date range queries)
+
+
+═══════════════════════════════════════════════════════════════════════════════
+CONSTRAINTS:
+═══════════════════════════════════════════════════════════════════════════════
+
+1. CUSTOMER Table:
+   - CNIC must be unique
+   - Status must be: Active, Inactive, or Suspended
+   - Name and Contact are required (NOT NULL)
+
+2. ACCOUNT Table:
+   - Balance cannot be negative (CHECK Balance >= 0)
+   - AccountType must be: Savings, Current, or Fixed
+   - Status must be: Active, Inactive, or Frozen
+   - Must reference valid CustomerID (FOREIGN KEY)
+
+3. TRANSACTION Table:
+   - Amount must be positive (CHECK Amount > 0)
+   - TransactionType must be: Deposit, Withdrawal, or Transfer
+   - Status must be: Completed, Failed, or Pending
+   - FromAccount and ToAccount must reference valid accounts (FOREIGN KEY)
+
+4. AUDITLOG Table:
+   - Status must be: Success, Failed, or Rollback
+   - Operation and TableAffected are required (NOT NULL)
+
+
+═══════════════════════════════════════════════════════════════════════════════
+VIEWS:
+═══════════════════════════════════════════════════════════════════════════════
+
+1. vw_CustomerAccountSummary
+   - Purpose: Customer account overview
+   - Columns: CustomerID, Name, CNIC, Contact, TotalAccounts, TotalBalance, Status
+   - Usage: Quick customer portfolio view
+
+2. vw_AccountTransactionHistory
+   - Purpose: Transaction listing
+   - Columns: All transaction fields ordered by date
+   - Usage: Transaction reports and history
+
+3. vw_RecentAuditLogs
+   - Purpose: Recent audit entries
+   - Columns: Key audit fields, last 100 records
+   - Usage: Security monitoring and debugging
+
+
+═══════════════════════════════════════════════════════════════════════════════
+DATA INTEGRITY RULES:
+═══════════════════════════════════════════════════════════════════════════════
+
+1. A customer must exist before creating their account
+2. An account must exist before performing transactions
+3. Balance cannot become negative through any operation
+4. Transfers must atomically update both accounts or neither
+5. All operations must be logged in AuditLog
+6. Failed operations must trigger ROLLBACK
+7. CNIC must be unique across all customers
+8. All transactions must have positive amounts
+
+
+═══════════════════════════════════════════════════════════════════════════════
+TCL IMPLEMENTATION:
+═══════════════════════════════════════════════════════════════════════════════
+
+DEPOSIT:
+  BEGIN TRANSACTION
+    → Validate account
+    → Update balance
+    → Insert transaction record
+    → Insert audit log
+  COMMIT (if successful) / ROLLBACK (if error)
+
+WITHDRAWAL:
+  BEGIN TRANSACTION
+    → Validate account
+    → Check sufficient balance
+    → Update balance
+    → Insert transaction record
+    → Insert audit log
+  COMMIT (if successful) / ROLLBACK (if insufficient funds)
+
+TRANSFER:
+  BEGIN TRANSACTION
+    → Validate both accounts
+    → Check sufficient balance in source
+    → Debit from source account
+    → Credit to destination account
+    → Insert transaction record
+    → Insert audit log
+  COMMIT (both updated atomically) / ROLLBACK (neither updated)
+
+SAVEPOINT:
+  BEGIN TRANSACTION
+    → Initial operations
+    → SAVEPOINT sp1
+    → Risky operations
+    → ROLLBACK TO sp1 (if error) / RELEASE sp1 (if success)
+  COMMIT
+
+
+═══════════════════════════════════════════════════════════════════════════════
+
+Legend:
+  PK  = Primary Key
+  FK  = Foreign Key
+  UK  = Unique Key
+  1   = One (cardinality)
+  *   = Many (cardinality)
+  ──  = Relationship line
+  →   = Process flow
+
+═══════════════════════════════════════════════════════════════════════════════
+```
